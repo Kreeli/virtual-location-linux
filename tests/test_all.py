@@ -489,6 +489,43 @@ class PolkitSignatureTests(unittest.TestCase):
         self.assertIn("dbus.UInt64(0)", source)
 
 
+class TrayProtocolTests(unittest.TestCase):
+    """The tray must speak the *standard* Properties interface.
+
+    Regression: dbus-python does not synthesise org.freedesktop.DBus.Properties.
+    Providing only a GetProperty method made the Ubuntu appindicator extension
+    fail with "Unknown method: Get", destroy the indicator, and leave no icon —
+    with the failure visible only in the GNOME Shell log.
+    """
+
+    TRAYPY = Path(__file__).resolve().parent.parent / "src/vlocation/ui/tray.py"
+
+    def _classes(self):
+        import ast
+        tree = ast.parse(self.TRAYPY.read_text(encoding="utf-8"))
+        return {
+            node.name: {n.name for n in node.body if isinstance(n, ast.FunctionDef)}
+            for node in ast.walk(tree)
+            if isinstance(node, ast.ClassDef)
+        }
+
+    def test_sni_item_implements_standard_properties(self) -> None:
+        classes = self._classes()
+        self.assertIn("StatusNotifierTray", classes)
+        for required in ("Get", "GetAll", "Set"):
+            self.assertIn(required, classes["StatusNotifierTray"],
+                          msg=f"StatusNotifierTray missing {required}()")
+        self.assertIn("_pixmap", classes["StatusNotifierTray"],
+                      msg="icon pixels required; IconName alone is not enough")
+
+    def test_menu_implements_standard_properties(self) -> None:
+        classes = self._classes()
+        self.assertIn("TrayMenu", classes)
+        for required in ("Get", "GetAll"):
+            self.assertIn(required, classes["TrayMenu"],
+                          msg=f"TrayMenu missing {required}()")
+
+
 class DropInTemplateTests(unittest.TestCase):
     def test_template_disables_every_live_source(self) -> None:
         os.environ["VLOCATION_ROOT"] = "/nonexistent-sandbox"

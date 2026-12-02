@@ -34,6 +34,7 @@ WATCHER_IFACE = "org.kde.StatusNotifierWatcher"
 
 ITEM_IFACE = "org.kde.StatusNotifierItem"
 ITEM_PATH = "/StatusNotifierItem"
+PROPS_IFACE = "org.freedesktop.DBus.Properties"
 
 MENU_IFACE = "com.canonical.dbusmenu"
 MENU_PATH = "/MenuBar"
@@ -73,7 +74,12 @@ class _MenuItem:
 
 
 class TrayMenu(dbus.service.Object):
-    """Minimal ``com.canonical.dbusmenu`` implementation."""
+    """Minimal ``com.canonical.dbusmenu`` implementation.
+
+    ``org.freedesktop.DBus.Properties.Get`` is implemented explicitly: the
+    appindicator extension reads ``Menu`` through the standard Properties
+    interface, and dbus-python does not synthesise it.
+    """
 
     def __init__(self, bus: dbus.Bus, on_activate: Callable[[int], None]) -> None:
         super().__init__(bus, MENU_PATH)
@@ -94,6 +100,31 @@ class TrayMenu(dbus.service.Object):
             )
         except dbus.DBusException:
             pass
+
+    # -- standard Properties interface ------------------------------------
+
+    def _all_props(self) -> dict[str, Any]:
+        return {"Version": dbus.UInt32(3), "TextDirection": dbus.String("ltr"),
+                "Status": dbus.String("normal"), "IconThemePath": dbus.Array([], signature="s")}
+
+    @dbus.service.method(PROPS_IFACE, in_signature="ss", out_signature="v")
+    def Get(self, interface_name, property_name):  # noqa: N802 - D-Bus name
+        props = self._all_props()
+        key = str(property_name)
+        if key not in props:
+            raise dbus.exceptions.DBusException(
+                f"No such property {key}",
+                name="org.freedesktop.DBus.Error.InvalidArgs",
+            )
+        return props[key]
+
+    @dbus.service.method(PROPS_IFACE, in_signature="s", out_signature="a{sv}")
+    def GetAll(self, interface_name):  # noqa: N802 - D-Bus name
+        return self._all_props()
+
+    @dbus.service.method(PROPS_IFACE, in_signature="ssv", out_signature="")
+    def Set(self, interface_name, property_name, value):  # noqa: N802
+        pass
 
     # -- dbusmenu API -----------------------------------------------------
 
@@ -206,7 +237,69 @@ class StatusNotifierTray(dbus.service.Object):
             "Menu": dbus.ObjectPath(MENU_PATH),
             "ItemIsMenu": dbus.Boolean(True),
             "WindowId": dbus.Int32(0),
+            "IconPixmap": dbus.Array(self._pixmap(), signature="(iiay)"),
         }
+
+    @staticmethod
+    def _pixmap() -> list:
+        """A 22x22 ARGB32 dot, drawn here so the icon never depends on a theme.
+
+        The extension accepts IconName but silently draws nothing when the name
+        is missing from the icon theme it is using. Embedded pixels always work.
+        """
+
+        size = 22
+        pixels = bytearray(size * size * 4)
+        cx = cy = (size - 1) / 2.0
+        radius = size / 2.0 - 1.0
+
+        for y in range(size):
+            for x in range(size):
+                dx = x - cx
+                dy = y - cy
+                dist = (dx * dx + dy * dy) ** 0.5
+                index = (y * size + x) * 4
+                if dist <= radius:
+                    # network byte order: A, R, G, B
+                    pixels[index + 0] = 0xFF
+                    pixels[index + 1] = 0x68
+                    pixels[index + 2] = 0xD5
+                    pixels[index + 3] = 0xAB
+                else:
+                    pixels[index + 0] = 0x00
+
+        return [
+            dbus.Struct(
+                (dbus.Int32(size), dbus.Int32(size), dbus.ByteArray(bytes(pixels))),
+                signature="iiay",
+            )
+        ]
+
+    # -- standard Properties interface -------------------------------------
+    #
+    # dbus-python does not synthesise org.freedesktop.DBus.Properties, and the
+    # Ubuntu appindicator extension reads Id/Menu through exactly that
+    # interface. Without these three methods it logs
+    # "Unknown method: Get" and destroys the indicator before drawing anything.
+
+    @dbus.service.method(PROPS_IFACE, in_signature="ss", out_signature="v")
+    def Get(self, interface_name, property_name):  # noqa: N802 - D-Bus name
+        props = self._props()
+        key = str(property_name)
+        if key not in props:
+            raise dbus.exceptions.DBusException(
+                f"No such property {key}",
+                name="org.freedesktop.DBus.Error.InvalidArgs",
+            )
+        return props[key]
+
+    @dbus.service.method(PROPS_IFACE, in_signature="s", out_signature="a{sv}")
+    def GetAll(self, interface_name):  # noqa: N802 - D-Bus name
+        return self._props()
+
+    @dbus.service.method(PROPS_IFACE, in_signature="ssv", out_signature="")
+    def Set(self, interface_name, property_name, value):  # noqa: N802
+        pass
 
     @dbus.service.method(ITEM_IFACE, in_signature="s", out_signature="v")
     def GetProperty(self, name) -> Any:  # noqa: N802 - D-Bus name
@@ -253,6 +346,12 @@ class StatusNotifierTray(dbus.service.Object):
         GLib.idle_add(lambda: (callback(), False)[1])
 
     # -- registration -----------------------------------------------------
+
+    @property
+    def unique_name(self) -> str:
+        """The connection name this item is exported on."""
+
+        return str(self._bus.get_unique_name())
 
     def register(self, service_name: str) -> bool:
         """Register this item with the watcher, from the connection that owns it.
