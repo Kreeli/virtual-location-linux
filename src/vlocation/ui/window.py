@@ -332,7 +332,29 @@ class Tray:
         try:
             from .tray import StatusNotifierTray, TrayMenu, _MenuItem
 
-            self._bus = dbus.SessionBus()
+            # Attach the connection to the GLib main loop. Without it
+            # dbus-python refuses to export objects on this connection at all
+            # (RuntimeError: connections must be attached to a main loop), and
+            # the tray silently never appears.
+            import dbus.mainloop.glib as _dbus_glib
+
+            _dbus_glib.DBusGMainLoop(set_as_default=True)
+            self._bus = dbus.SessionBus(
+                mainloop=_dbus_glib.DBusGMainLoop()
+            )
+
+            # Own a stable name before announcing. The watcher stores the exact
+            # string it is handed; a unique name (:1.x) stops resolving when the
+            # connection is replaced, and the icon silently vanishes.
+            # The SNI specification requires the service name to be
+            # "org.kde.StatusNotifierItem-<PID>"; a watcher is free to ignore
+            # any other spelling, and gnome-shell's does exactly that while
+            # still accepting the call without error.
+            self._well_known = f"org.kde.StatusNotifierItem-{os.getpid()}"
+            self._service = dbus.service.BusName(
+                self._well_known, self._bus, do_not_queue=True
+            )
+
             self._menu = TrayMenu(self._bus, self._on_menu_click)
             self._item = StatusNotifierTray(
                 self._bus,
@@ -342,7 +364,8 @@ class Tray:
                 on_secondary=self._show_window,
             )
             self._item.menu = self._menu
-            self._available = self._item.register()
+            self._item._owns_name = self._well_known
+            self._available = self._item.register(self._well_known)
             if self._available:
                 self._rebuild_menu()
         except Exception as exc:  # noqa: BLE001 - the tray is optional

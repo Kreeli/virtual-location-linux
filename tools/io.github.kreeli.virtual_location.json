@@ -1,0 +1,9 @@
+{
+  "name": "io.github.kreeli.virtual_location",
+  "description": "Reads the location currently applied by Virtual Location for Linux",
+  "path": "/usr/libexec/vlocation/vlocation-native-host",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://bfbfcmdpjddgbplndbicikdinbkhfkal/"
+  ]
+}

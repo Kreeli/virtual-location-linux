@@ -1,0 +1,91 @@
+:root {
+  --bg: #151d22;
+  --surface: #1d272d;
+  --edge: rgba(255, 255, 255, 0.12);
+  --text: #eaf1ed;
+  --muted: #a6b4ae;
+  --accent: #68d5ab;
+  --danger: #f0a5ae;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f2f6f4;
+    --surface: #ffffff;
+    --edge: #dce7e1;
+    --text: #17251f;
+    --muted: #5d7067;
+    --accent: #3fa987;
+    --danger: #a93445;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  width: 320px;
+  margin: 0;
+  padding: 14px;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+h1 { font-size: 14px; font-weight: 600; margin: 0; }
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+
+.toggle input { accent-color: var(--accent); margin: 0; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 11px 12px;
+  margin-bottom: 10px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 0;
+}
+
+.label { color: var(--muted); flex: 0 0 auto; }
+.value { text-align: right; word-break: break-all; }
+
+.mono {
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 12px;
+}
+
+.value.ok { color: var(--accent); }
+.value.warn { color: var(--danger); }
+
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.hint strong { color: var(--text); font-weight: 600; }

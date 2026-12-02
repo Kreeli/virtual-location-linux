@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Virtual Location</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="../icons/icon128.png" alt="" width="22" height="22" />
+      <h1>Virtual Location</h1>
+    </header>
+
+    <main>
+      <label class="toggle">
+        <input type="checkbox" id="enabled" />
+        <span>Report the system mock to pages</span>
+      </label>
+
+      <section class="card">
+        <div class="row">
+          <span class="label">Status</span>
+          <span class="value" id="status">Loading&hellip;</span>
+        </div>
+        <div class="row">
+          <span class="label">Coordinates</span>
+          <span class="value mono" id="coords">&mdash;</span>
+        </div>
+        <div class="row">
+          <span class="label">Accuracy</span>
+          <span class="value" id="accuracy">&mdash;</span>
+        </div>
+      </section>
+
+      <p class="hint" id="hint"></p>
+    </main>
+
+    <script src="popup.js" type="module"></script>
+  </body>
+</html>

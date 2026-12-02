@@ -983,6 +983,29 @@ class SetupPage(BasePage):
 
         self.column.append(_muted(tr("setup.repair.hint")))
 
+        # A guaranteed exit path. The tray icon does not appear on every shell,
+        # and "close to tray" would then hide the window with no way to stop the
+        # process at all.
+        exit_group = Adw.PreferencesGroup(title=tr("setup.exit"))
+        self.column.append(exit_group)
+
+        quit_row = Adw.ActionRow(title=tr("setup.exit.quit"))
+        quit_row.set_subtitle(tr("setup.exit.quit.hint"))
+        quit_button = Gtk.Button(label=tr("common.quit"))
+        quit_button.add_css_class("destructive-action")
+        quit_button.set_valign(Gtk.Align.CENTER)
+        quit_button.connect("clicked", self._on_quit)
+        quit_row.add_suffix(quit_button)
+        exit_group.add(quit_row)
+
+        hide_row = Adw.ActionRow(title=tr("setup.exit.hide"))
+        hide_row.set_subtitle(tr("setup.exit.hide.hint"))
+        hide_button = Gtk.Button(label=tr("setup.exit.hide.button"))
+        hide_button.set_valign(Gtk.Align.CENTER)
+        hide_button.connect("clicked", self._on_hide)
+        hide_row.add_suffix(hide_button)
+        exit_group.add(hide_row)
+
     def _set_badge(
         self, key: str, text: str, ok: bool, detail: str = ""
     ) -> None:
@@ -1053,6 +1076,12 @@ class SetupPage(BasePage):
 
     def _on_repair(self, _button: Gtk.Button) -> None:
         self.host.repair_backend()
+
+    def _on_quit(self, _button: Gtk.Button) -> None:
+        self.window.request_quit()
+
+    def _on_hide(self, _button: Gtk.Button) -> None:
+        self.window.set_visible(False)
 
 
 # --------------------------------------------------------------------------

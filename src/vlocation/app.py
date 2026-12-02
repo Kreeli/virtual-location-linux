@@ -176,12 +176,42 @@ def _self_test() -> int:
     return 0
 
 
+def _quit_running_instance() -> int:
+    """Ask an existing instance to exit, without depending on the tray icon.
+
+    GApplication routes a remote ``quit`` action to the running process, so this
+    works no matter which session started it. "Nothing running" counts as
+    success: the caller wanted no process left behind.
+    """
+
+    try:
+        application = VLocationApplication(show_window=False)
+        application.register(None)
+    except Exception as exc:  # noqa: BLE001
+        print(f"vlocation: could not register: {exc}", file=sys.stderr)
+        return 1
+
+    try:
+        application.activate_action("quit", None)
+    except Exception as exc:  # noqa: BLE001
+        print(f"vlocation: quit failed: {exc}", file=sys.stderr)
+        return 1
+
+    print("vlocation: asked the running instance to quit")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=APP_NAME)
     parser.add_argument("--version", action="store_true")
     parser.add_argument("--hidden", action="store_true",
                         help="start in the tray without showing the window")
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument(
+        "--quit",
+        action="store_true",
+        help="ask the running instance to quit, then exit",
+    )
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args(argv)
 
@@ -193,6 +223,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.self_test:
         return _self_test()
+
+    if args.quit:
+        return _quit_running_instance()
 
     application = VLocationApplication(show_window=not args.hidden)
     return application.run([sys.argv[0]])

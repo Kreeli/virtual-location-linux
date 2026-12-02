@@ -17,6 +17,9 @@ Exports on the session bus:
 from __future__ import annotations
 
 import logging
+import sys
+import subprocess
+import time
 from typing import Any, Callable, Optional
 
 import dbus
@@ -161,7 +164,13 @@ def _to_variant(value: Any) -> dbus.types.Variant:
 
 
 class StatusNotifierTray(dbus.service.Object):
-    """The SNI object plus its registration with the watcher."""
+    """The SNI item object exported on the session bus.
+
+    ``dbus.service.Object`` defaults to the *private* connection of the bus it
+    is handed, and an object exported there is invisible under the well-known
+    name the watcher was told about. Passing the connection explicitly is what
+    makes ``org.kde.StatusNotifierItem-<pid>`` resolve to this object.
+    """
 
     def __init__(
         self,
@@ -171,6 +180,10 @@ class StatusNotifierTray(dbus.service.Object):
         on_activate: Callable[[], None],
         on_secondary: Optional[Callable[[], None]] = None,
     ) -> None:
+        # Signature is (conn, object_path, bus_name). Passing bus_name is what
+        # ties this object to the well-known name the watcher was told about;
+        # without it the object is exported on the connection's default name
+        # and the well-known name resolves to nothing.
         super().__init__(bus, ITEM_PATH)
         self._bus = bus
         self._icon_name = icon_name
@@ -178,6 +191,7 @@ class StatusNotifierTray(dbus.service.Object):
         self._on_activate = on_activate
         self._on_secondary = on_secondary or on_activate
         self.menu: Optional[TrayMenu] = None
+        self._owns_name: Optional[str] = None
 
     # -- properties -------------------------------------------------------
 
@@ -240,12 +254,23 @@ class StatusNotifierTray(dbus.service.Object):
 
     # -- registration -----------------------------------------------------
 
-    def register(self) -> bool:
+    def register(self, service_name: str) -> bool:
+        """Register this item with the watcher, from the connection that owns it.
+
+        Self-registration is the only form that works: the watcher derives the
+        item's identity from the message sender, so a helper process registering
+        on our behalf is accepted silently and then dropped. Calling this on the
+        same connection the object is exported on makes the item appear for every
+        other process immediately.
+        """
+
         try:
             watcher = self._bus.get_object(WATCHER_BUS, WATCHER_PATH)
             iface = dbus.Interface(watcher, WATCHER_IFACE)
-            iface.RegisterStatusNotifierItem(self._bus.get_unique_name())
-            log.info("registered with StatusNotifierWatcher")
+
+            unique = str(self._bus.get_unique_name())
+            iface.RegisterStatusNotifierItem(unique)
+            log.info("tray registered as %s (alias %s)", unique, service_name)
             return True
         except dbus.DBusException as exc:
             log.info("no StatusNotifierWatcher (%s); tray disabled", exc)
