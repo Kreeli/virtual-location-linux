@@ -329,16 +329,17 @@ class Backend:
         }
 
     def _gnome_location_enabled(self) -> Optional[bool]:
-        """Read the GNOME location master switch for reporting only.
+        """Always ``None``: this daemon cannot answer the question honestly.
 
-        When it is off GeoClue's agent reports a max accuracy of zero and every
-        client request is refused — the user has to flip it, we cannot.
+        The switch lives in the *logged-in user's* dconf database. This process
+        runs as root under systemd, so ``gsettings`` here reads root's dconf and
+        returns the schema default (``false``) no matter what the user chose —
+        reporting that would be worse than reporting nothing. The GUI runs as
+        the user and fills this field in; see ``ui.pages`` and
+        ``backend.desktop``.
         """
 
-        code, out, _ = run(["gsettings", "get", GNOME_LOCATION_SCHEMA, GNOME_LOCATION_KEY], timeout=10)
-        if code != 0:
-            return None
-        return out.strip() == "true"
+        return None
 
     # -- mutation ---------------------------------------------------------
 

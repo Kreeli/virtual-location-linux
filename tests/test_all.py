@@ -295,6 +295,68 @@ class LogTests(unittest.TestCase):
         self.assertEqual(store.entries(), [])
 
 
+class DesktopSessionTests(unittest.TestCase):
+    """The location switch belongs to the user's dconf, not to root."""
+
+    def test_returns_none_without_gsettings(self) -> None:
+        import vlocation.backend.desktop as desktop
+
+        original = desktop.shutil.which
+        desktop.shutil.which = lambda _name: None
+        try:
+            self.assertIsNone(desktop.gnome_location_enabled())
+        finally:
+            desktop.shutil.which = original
+
+    def test_parses_true_and_false(self) -> None:
+        import subprocess as subprocess_module
+
+        import vlocation.backend.desktop as desktop
+
+        class FakeCompleted:
+            def __init__(self, stdout: str, returncode: int = 0) -> None:
+                self.stdout = stdout
+                self.stderr = ""
+                self.returncode = returncode
+
+        original_which = desktop.shutil.which
+        original_run = desktop.subprocess.run
+        desktop.shutil.which = lambda _name: "/usr/bin/gsettings"
+        try:
+            for output, expected in (
+                ("true\n", True),
+                ("false\n", False),
+                ("garbage\n", None),
+            ):
+                desktop.subprocess.run = lambda *a, _o=output, **k: FakeCompleted(_o)
+                self.assertEqual(desktop.gnome_location_enabled(), expected, msg=output)
+
+            desktop.subprocess.run = lambda *a, **k: FakeCompleted("", returncode=1)
+            self.assertIsNone(desktop.gnome_location_enabled())
+        finally:
+            desktop.shutil.which = original_which
+            desktop.subprocess.run = original_run
+
+    def test_timeout_is_not_fatal(self) -> None:
+        import subprocess as subprocess_module
+
+        import vlocation.backend.desktop as desktop
+
+        original_which = desktop.shutil.which
+        original_run = desktop.subprocess.run
+        desktop.shutil.which = lambda _name: "/usr/bin/gsettings"
+
+        def boom(*_a, **_k):
+            raise subprocess_module.TimeoutExpired(cmd="gsettings", timeout=6)
+
+        desktop.subprocess.run = boom
+        try:
+            self.assertIsNone(desktop.gnome_location_enabled())
+        finally:
+            desktop.shutil.which = original_which
+            desktop.subprocess.run = original_run
+
+
 class DaemonLogicTests(unittest.TestCase):
     """Exercise the privileged backend against a staged filesystem root."""
 

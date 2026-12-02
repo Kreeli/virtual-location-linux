@@ -104,6 +104,12 @@ cp -R "$SRC_DIR/vlocation" "$(t "$DATADIR/vlocation/vlocation")"
 find "$(t "$DATADIR/vlocation/vlocation")" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
 find "$(t "$DATADIR/vlocation/vlocation")" -name '*.pyc' -delete 2>/dev/null || true
 
+# cp -R preserves the source mode, and the repository checkout can legitimately
+# hold 0600 files. Installed modules are read by the unprivileged GUI, so the
+# mode must be set explicitly rather than inherited.
+find "$(t "$DATADIR/vlocation/vlocation")" -type d -exec chmod 0755 {} +
+find "$(t "$DATADIR/vlocation/vlocation")" -type f -name '*.py' -exec chmod 0644 {} +
+
 printf '  installing helper and launcher\n'
 install -m 0755 "$SRC_DIR/vlocation/daemon/vlocationd.py" "$(t "$LIBEXEC/vlocationd")"
 sed -i "s|^sys.path.insert.*|sys.path.insert(0, \"$DATADIR/vlocation\")|" "$(t "$LIBEXEC/vlocationd")"

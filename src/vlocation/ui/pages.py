@@ -29,6 +29,10 @@ from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
 from ..backend.client import DaemonError  # noqa: E402
 from ..backend.geoclue import verify as verify_readback  # noqa: E402
+from ..backend.desktop import (  # noqa: E402
+    gnome_location_enabled,
+    open_location_settings,
+)
 from ..backend.search import SearchError, search  # noqa: E402
 from ..backend.store import Favourite, save_api_key  # noqa: E402
 from ..constants import (  # noqa: E402
@@ -1030,32 +1034,22 @@ class SetupPage(BasePage):
             status.dropin_present,
         )
 
-        switch_off = status.gnome_location_enabled is False
+        # Ask the session, not the daemon: the switch belongs to the user's
+        # dconf, and a root process reading gsettings sees the schema default.
+        switch = gnome_location_enabled()
+        switch_off = switch is False
         self._set_badge(
             "gnome",
             tr("setup.state.off") if switch_off else
-            (tr("setup.state.ok") if status.gnome_location_enabled else tr("setup.state.unknown")),
+            (tr("setup.state.ok") if switch else tr("setup.state.unknown")),
             not switch_off,
         )
         self.gnome_hint.set_visible(switch_off)
         self.gnome_button.set_visible(switch_off)
 
     def _on_open_location_settings(self, _button: Gtk.Button) -> None:
-        try:
-            subprocess.Popen(
-                ["gnome-control-center", "privacy"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-        except OSError:
-            try:
-                subprocess.Popen(
-                    ["gsettings", "set", "org.gnome.system.location", "enabled", "true"],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                )
-            except OSError:
-                pass
+        if not open_location_settings():
+            self.host.toast(self.tr("setup.gnome.no_panel"))
 
     def _on_repair(self, _button: Gtk.Button) -> None:
         self.host.repair_backend()
