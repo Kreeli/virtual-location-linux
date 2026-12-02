@@ -148,14 +148,23 @@ def check_authorization(action_id: str, sender: str) -> None:
                 dbus.String(sender), dbus_interface="org.freedesktop.DBus"
             )
         )
+        # polkit's signature is (sa{sv}), so the variant map must be built as
+        # a{sv} with each value wrapped. A plain dict of ints infers as a{su}
+        # and the call is rejected with InvalidArgs before any check happens.
         subject = (
             "unix-process",
-            {
-                "pid": dbus.UInt32(pid),
-                "start-time": dbus.UInt64(0),
-            },
+            dbus.Dictionary(
+                {
+                    "pid": dbus.UInt32(pid),
+                    "start-time": dbus.UInt64(0),
+                },
+                signature="sv",
+            ),
         )
-        details: dict[str, str] = {}
+        # An empty Python dict carries no type information, and dbus-python
+        # refuses to guess a signature for it, so the call dies before polkit
+        # ever sees it. The parameter is a{ss}; say so explicitly.
+        details = dbus.Dictionary({}, signature="ss")
         flags = dbus.UInt32(1)  # AllowUserInteraction
         cancellation_id = ""
 

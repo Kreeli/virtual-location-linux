@@ -458,6 +458,37 @@ class DaemonLogicTests(unittest.TestCase):
         self.assertEqual(vlocationd._selftest(), 0)
 
 
+class PolkitSignatureTests(unittest.TestCase):
+    """The polkit call must build its arguments with explicit signatures.
+
+    Regression: an empty ``{}`` for details infers no signature and dbus-python
+    raises before the call is sent, and a plain dict of ints for the subject
+    infers a{su} where polkit requires a{sv}. Either mistake makes every
+    Apply/Clear/Repair fail with a ValueError the user sees as "Something went
+    wrong", while the daemon itself looks healthy.
+    """
+
+    def test_all_arguments_carry_explicit_signatures(self) -> None:
+        import inspect
+
+        from vlocation.daemon import vlocationd
+
+        source = inspect.getsource(vlocationd.check_authorization)
+        self.assertIn('signature="ss"', source,
+                      "details must be a{ss}, not an implicit empty dict")
+        self.assertIn('signature="sv"', source,
+                      "subject must be a{sv}, not an inferred a{su}")
+
+    def test_variant_map_values_are_typed(self) -> None:
+        import inspect
+
+        from vlocation.daemon import vlocationd
+
+        source = inspect.getsource(vlocationd.check_authorization)
+        self.assertIn("dbus.UInt32(pid)", source)
+        self.assertIn("dbus.UInt64(0)", source)
+
+
 class DropInTemplateTests(unittest.TestCase):
     def test_template_disables_every_live_source(self) -> None:
         os.environ["VLOCATION_ROOT"] = "/nonexistent-sandbox"
