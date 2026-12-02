@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+
+<!--
+  polkit actions for Virtual Location for Linux.
+
+  Three separate actions, because the three operations carry different risk:
+
+  * apply      writes a coordinate and restarts GeoClue — the everyday action
+  * clear      removes the mock and restores the machine — also routine
+  * backend    rewrites files GeoClue loads — the rarer, more invasive one
+
+  auth_admin_keep means the user authenticates once and stays authorised for a
+  few minutes, which is what makes "apply and verify" feel like one action
+  instead of two prompts.
+-->
+<policyconfig>
+
+  <vendor>Virtual Location for Linux</vendor>
+  <vendor_url>https://github.com/Kreeli/virtual-location-linux</vendor_url>
+
+  <action id="io.github.kreeli.VirtualLocation.apply">
+    <description>Apply a virtual location</description>
+    <description xml:lang="zh-CN">应用虚拟定位</description>
+    <description xml:lang="zh-TW">套用虛擬定位</description>
+    <description xml:lang="ja">仮想位置を適用</description>
+    <message>Authentication is required to change the location reported to applications.</message>
+    <message xml:lang="zh-CN">修改向应用上报的位置需要认证。</message>
+    <message xml:lang="zh-TW">修改向應用程式回報的位置需要驗證。</message>
+    <message xml:lang="ja">アプリに報告する位置の変更には認証が必要です。</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="io.github.kreeli.VirtualLocation.clear">
+    <description>Stop the virtual location</description>
+    <description xml:lang="zh-CN">停止虚拟定位</description>
+    <description xml:lang="zh-TW">停止虛擬定位</description>
+    <description xml:lang="ja">仮想位置を停止</description>
+    <message>Authentication is required to stop the virtual location and restore the system source.</message>
+    <message xml:lang="zh-CN">停止虚拟定位并恢复系统定位来源需要认证。</message>
+    <message xml:lang="zh-TW">停止虛擬定位並還原系統定位來源需要驗證。</message>
+    <message xml:lang="ja">仮想位置を停止してシステムの位置ソースに戻すには認証が必要です。</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="io.github.kreeli.VirtualLocation.backend">
+    <description>Rewrite the GeoClue backend files</description>
+    <description xml:lang="zh-CN">重写 GeoClue 后端文件</description>
+    <description xml:lang="zh-TW">重寫 GeoClue 後端檔案</description>
+    <description xml:lang="ja">GeoClue バックエンドを書き直す</description>
+    <message>Authentication is required to rewrite the GeoClue drop-in configuration.</message>
+    <message xml:lang="zh-CN">重写 GeoClue 覆盖配置需要认证。</message>
+    <message xml:lang="zh-TW">重寫 GeoClue 覆寫設定需要驗證。</message>
+    <message xml:lang="ja">GeoClue のドロップイン設定を書き直すには認証が必要です。</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+
+</policyconfig>

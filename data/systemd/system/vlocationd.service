@@ -1,0 +1,35 @@
+[Unit]
+Description=Virtual Location for Linux helper daemon
+Documentation=https://github.com/Kreeli/virtual-location-linux
+After=dbus.service polkit.service
+Requires=dbus.service
+
+[Service]
+Type=dbus
+BusName=io.github.kreeli.VirtualLocation.Daemon
+ExecStart=/usr/libexec/vlocation/vlocationd
+User=root
+
+# The daemon writes /etc/geolocation and /etc/geoclue/conf.d, then restarts
+# geoclue. systemctl is reached through the system bus, so no other access is
+# needed.
+ProtectSystem=false
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+MemoryDenyWriteExecute=true
+LockPersonality=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# polkit and the system bus are the only IPC it needs.
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

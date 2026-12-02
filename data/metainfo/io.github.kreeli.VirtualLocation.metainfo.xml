@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.kreeli.VirtualLocation</id>
+
+  <name>Virtual Location</name>
+  <name xml:lang="zh_CN">虚拟定位</name>
+  <name xml:lang="zh_TW">虛擬定位</name>
+  <name xml:lang="ja">仮想位置情報</name>
+
+  <summary>Control the location GeoClue reports to applications</summary>
+  <summary xml:lang="zh_CN">控制 GeoClue 向应用上报的位置</summary>
+  <summary xml:lang="zh_TW">控制 GeoClue 向應用程式回報的位置</summary>
+  <summary xml:lang="ja">GeoClue がアプリに返す位置を制御します</summary>
+
+  <description>
+    <p>
+      Virtual Location sets the position that GeoClue hands to every desktop
+      application. It writes GeoClue's static location source, disables the live
+      Wi-Fi, modem and GeoIP sources with a drop-in, and restarts the service.
+    </p>
+    <p>
+      Applying a position and verifying it are separate steps. Verification opens
+      a normal GeoClue client and reports what the system actually returns, so a
+      configuration flag is never mistaken for proof. Every privileged write goes
+      through a small helper daemon and a polkit prompt.
+    </p>
+    <p xml:lang="zh_CN">
+      虚拟定位设置 GeoClue 向所有桌面应用提供的位置。它写入 GeoClue 的 static
+      定位源，用覆盖配置关闭 Wi-Fi、模组与 GeoIP 等真实来源，然后重启服务。
+    </p>
+    <p xml:lang="zh_CN">
+      应用坐标与核验结果是两个独立步骤。核验会启动一个普通 GeoClue 客户端，报告
+      系统真正返回的位置，不把配置开关当作生效证明。所有特权写入都经过一个小型
+      守护进程与 polkit 认证。
+    </p>
+    <p xml:lang="zh_TW">
+      虛擬定位設定 GeoClue 向所有桌面應用程式提供的位置。它寫入 GeoClue 的 static
+      定位來源，用覆寫設定關閉 Wi-Fi、模組與 GeoIP 等真實來源，然後重新啟動服務。
+    </p>
+    <p xml:lang="zh_TW">
+      套用座標與驗證結果是兩個獨立步驟。驗證會啟動一個一般 GeoClue 用戶端，回報
+      系統真正傳回的位置，不把設定開關當作生效證明。所有特權寫入都經過一個小型
+      常駐程式與 polkit 驗證。
+    </p>
+    <p xml:lang="ja">
+      仮想位置情報は、GeoClue がすべてのデスクトップアプリに返す位置を設定します。
+      GeoClue の static ソースに書き込み、ドロップインで Wi-Fi・モデム・GeoIP の
+      実ソースを無効化し、サービスを再起動します。
+    </p>
+    <p xml:lang="ja">
+      座標の適用と検証は別の手順です。検証は通常の GeoClue クライアントを開き、
+      システムが実際に返す位置を報告します。設定フラグを適用の証明とはしません。
+      特権を要する書き込みは小さなヘルパーデーモンと polkit 認証を経由します。
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.kreeli.VirtualLocation.desktop</launchable>
+
+  <url type="homepage">https://github.com/Kreeli/virtual-location-linux</url>
+  <url type="bugtracker">https://github.com/Kreeli/virtual-location-linux/issues</url>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <developer id="io.github.kreeli">
+    <name>Kreeli</name>
+  </developer>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="1.0.0" date="2026-12-02">
+      <description>
+        <p>First release: GeoClue static source control, readback verification, four-language UI, tray resident.</p>
+      </description>
+    </release>
+  </releases>
+
+  <requires>
+    <display_length compare="ge">600</display_length>
+  </requires>
+
+  <recommends>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </recommends>
+
+  <keywords>
+    <keyword>location</keyword>
+    <keyword>geolocation</keyword>
+    <keyword>privacy</keyword>
+    <keyword>geoclue</keyword>
+  </keywords>
+
+  <categories>
+    <category>Utility</category>
+    <category>Settings</category>
+  </categories>
+</component>

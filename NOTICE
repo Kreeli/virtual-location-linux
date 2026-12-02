@@ -1,0 +1,38 @@
+Virtual Location for Linux
+Copyright (c) 2026 Kreeli and contributors
+
+This product is an independent Linux implementation. It is not an official
+release of Sarab, and it is not affiliated with or endorsed by the Sarab
+author.
+
+It contains no source code from Sarab or Sarab Desktop. The relationship is
+design-only:
+
+  Sarab Desktop (Windows GUI)  https://github.com/Kreeli/sarab-desktop
+      MIT, Copyright (c) 2026 Kreeli and contributors
+      The page set, the "save is not apply" rule, the "verify from real
+      readback" rule, the four-language coverage, and the visual direction
+      were taken from this project.
+
+  Sarab (upstream location core)  https://github.com/TheMRVX/sarab
+      MIT (v1.0.0) / Apache-2.0 (current main)
+      The idea of injecting at the location provider layer rather than at
+      each application comes from here. No code was copied: the Windows
+      implementation replaces a signed GNSS driver, while this project uses
+      GeoClue's static source, which is a different mechanism entirely.
+
+Third-party services used at runtime, not bundled:
+
+  OpenStreetMap tile server and Nominatim  https://www.openstreetmap.org/
+      Map tiles and address search are fetched directly by the application
+      when the user has a network connection. Data (c) OpenStreetMap
+      contributors, ODbL. The application sends only the tile coordinates it
+      is displaying, or the address string the user explicitly typed.
+
+  Google Geocoding API  https://developers.google.com/maps/documentation/geocoding
+      Used only when the user selects Google as their search provider and
+      supplies their own API key.
+
+Runtime dependencies (not bundled, taken from the distribution):
+
+  GTK 4, libadwaita, PyGObject, GLib, cairo, dbus-python, GeoClue 2

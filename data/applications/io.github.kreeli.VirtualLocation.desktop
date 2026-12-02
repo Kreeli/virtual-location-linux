@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name=Virtual Location
+Name[zh_CN]=虚拟定位
+Name[zh_TW]=虛擬定位
+Name[ja]=仮想位置情報
+GenericName=Location control
+GenericName[zh_CN]=定位控制
+GenericName[zh_TW]=定位控制
+GenericName[ja]=位置制御
+Comment=Control the location GeoClue reports to applications
+Comment[zh_CN]=控制 GeoClue 向应用上报的位置
+Comment[zh_TW]=控制 GeoClue 向應用程式回報的位置
+Comment[ja]=GeoClue がアプリに返す位置を制御します
+Exec=vlocation-for-linux
+TryExec=vlocation-for-linux
+Icon=io.github.kreeli.VirtualLocation
+Terminal=false
+Categories=Utility;Settings;GTK;
+Keywords=location;gps;geolocation;geoclue;privacy;mock;
+Keywords[zh_CN]=定位;位置;隐私;虚拟定位;
+Keywords[zh_TW]=定位;位置;隱私;虛擬定位;
+Keywords[ja]=位置;位置情報;プライバシー;仮想位置;
+StartupNotify=true
+StartupWMClass=io.github.kreeli.VirtualLocation
+X-GNOME-UsesNotifications=true
